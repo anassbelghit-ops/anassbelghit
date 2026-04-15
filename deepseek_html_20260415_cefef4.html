@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Windows 11 | Anass Belghit Portfolio</title>
+    <link href="https://fonts.googleapis.com/css2?family=Segoe+UI:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; user-select: none; }
+        body { font-family: 'Segoe UI', sans-serif; background: #000; overflow: hidden; height: 100vh; }
+
+        /* ========== ÉCRAN DE CONNEXION ========== */
+        .login-screen {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100vh;
+            background: linear-gradient(135deg, #0a0a2a 0%, #001a2e 100%);
+            z-index: 20000; display: flex; flex-direction: column; justify-content: center; align-items: center;
+        }
+        .login-screen.fade-out { animation: fadeOut 0.5s ease forwards; }
+        @keyframes fadeOut { to { opacity: 0; visibility: hidden; } }
+        .login-container { text-align: center; animation: slideUp 0.5s ease; }
+        @keyframes slideUp { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: translateY(0); } }
+        .login-avatar { width: 120px; height: 120px; background: linear-gradient(135deg, #0078d4, #00d4ff); border-radius: 50%; margin: 0 auto 20px; display: flex; align-items: center; justify-content: center; font-size: 4rem; color: white; }
+        .login-name { font-size: 2rem; color: white; margin-bottom: 10px; }
+        .login-subtitle { color: rgba(255,255,255,0.6); margin-bottom: 30px; }
+        .login-password { background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.3); border-radius: 30px; padding: 12px 20px; width: 280px; color: white; font-size: 1rem; text-align: center; outline: none; }
+        .login-password:focus { border-color: #0078d4; }
+        .login-btn { background: #0078d4; border: none; border-radius: 30px; padding: 12px 40px; color: white; font-size: 1rem; margin-top: 20px; cursor: pointer; transition: all 0.2s; }
+        .login-btn:hover { background: #005a9e; transform: scale(1.02); }
+        .login-error { color: #ff4444; margin-top: 15px; font-size: 0.8rem; display: none; }
+
+        /* ========== BOOT / CHARGEMENT ========== */
+        .boot-screen {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100vh;
+            background: #000; z-index: 15000; display: flex; flex-direction: column; justify-content: center; align-items: center;
+            visibility: hidden;
+        }
+        .boot-screen.active { visibility: visible; animation: bootFadeOut 0.5s ease 2.5s forwards; }
+        @keyframes bootFadeOut { to { opacity: 0; visibility: hidden; } }
+        .boot-logo { margin-bottom: 30px; animation: pulse 2s infinite; }
+        @keyframes pulse { 0%,100%{opacity:0.8} 50%{opacity:1;text-shadow:0 0 20px #0078d4} }
+        .boot-logo i { font-size: 4rem; color: #0078d4; }
+        .boot-spinner { width: 40px; height: 40px; border: 3px solid rgba(0,120,212,0.3); border-top-color: #0078d4; border-radius: 50%; animation: spin 0.8s linear infinite; margin: 20px 0; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .boot-text { color: rgba(255,255,255,0.8); font-family: monospace; }
+
+        /* ========== DESKTOP ========== */
+        .desktop {
+            position: relative; width: 100%; height: 100vh;
+            background: url('https://images.unsplash.com/photo-1541701494587-cb58502866ab?w=1920') center/cover no-repeat;
+            visibility: hidden; opacity: 0; transition: opacity 0.5s ease;
+        }
+        .desktop.visible { visibility: visible; opacity: 1; }
+
+        /* Desktop Icons */
+        .desktop-icons {
+            position: absolute; top: 30px; left: 20px;
+            display: flex; flex-direction: column; gap: 20px; z-index: 10;
+        }
+        .desktop-icon {
+            display: flex; flex-direction: column; align-items: center; gap: 5px;
+            padding: 10px; border-radius: 8px; cursor: pointer; transition: all 0.2s;
+            width: 85px; color: white; text-shadow: 0 0 5px rgba(0,0,0,0.5);
+        }
+        .desktop-icon:hover { background: rgba(255,255,255,0.15); backdrop-filter: blur(10px); transform: scale(1.02); }
+        .desktop-icon i { font-size: 1.8rem; }
+        .desktop-icon span { font-size: 0.7rem; text-align: center; }
+
+        /* Fenêtres Applications */
+        .windows-container { position: relative; width: 100%; height: calc(100vh - 48px); z-index: 20; }
+        .window {
+            position: absolute; background: rgba(30,30,35,0.95); backdrop-filter: blur(20px);
+            border-radius: 12px; border: 1px solid rgba(255,255,255,0.1);
+            box-shadow: 0 15px 40px rgba(0,0,0,0.3); display: none; flex-direction: column;
+            overflow: hidden; min-width: 500px; min-height: 550px; z-index: 100;
+        }
+        .window.active { display: flex; animation: windowAppear 0.2s ease; }
+        @keyframes windowAppear { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
+        .window.maximized { top: 0 !important; left: 0 !important; width: 100% !important; height: calc(100vh - 48px) !important; border-radius: 0; }
+        .window-header { background: rgba(40,40,45,0.7); padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; cursor: move; border-bottom: 1px solid rgba(255,255,255,0.05); }
+        .window-title { display: flex; align-items: center; gap: 10px; font-size: 0.9rem; font-weight: 500; }
+        .window-controls { display: flex; gap: 12px; }
+        .window-controls i { cursor: pointer; opacity: 0.7; transition: all 0.2s; padding: 4px; border-radius: 4px; }
+        .window-controls i:hover { opacity: 1; background: rgba(255,255,255,0.1); }
+        .window-content { flex: 1; overflow-y: auto; padding: 24px; color: white; }
+
+        /* Taskbar */
+        .taskbar {
+            position: fixed; bottom: 0; left: 0; width: 100%; height: 48px;
+            background: rgba(20,20,25,0.85); backdrop-filter: blur(20px);
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 0 12px; z-index: 1000;
+        }
+        .start-button { width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; border-radius: 8px; cursor: pointer; transition: all 0.2s; }
+        .start-button:hover { background: rgba(255,255,255,0.1); }
+        .taskbar-apps { display: flex; gap: 4px; flex: 1; justify-content: center; }
+        .taskbar-app {
+            width: 48px; height: 40px; display: flex; align-items: center; justify-content: center;
+            border-radius: 8px; cursor: pointer; position: relative;
+        }
+        .taskbar-app:hover { background: rgba(255,255,255,0.1); }
+        .taskbar-app.active::after { content: ''; position: absolute; bottom: 4px; width: 20px; height: 3px; background: #0078d4; border-radius: 3px; }
+        .taskbar-right { display: flex; align-items: center; gap: 8px; }
+        .taskbar-icon { width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; border-radius: 8px; cursor: pointer; }
+        .taskbar-icon:hover { background: rgba(255,255,255,0.1); }
+        .taskbar-time { font-size: 0.75rem; cursor: pointer; padding: 0 8px; }
+
+        /* Start Menu */
+        .start-menu {
+            position: fixed; bottom: 56px; left: 12px; width: 540px;
+            background: rgba(30,30,35,0.95); backdrop-filter: blur(40px);
+            border-radius: 16px; border: 1px solid rgba(255,255,255,0.1);
+            display: none; z-index: 1001; overflow: hidden;
+        }
+        .start-menu.active { display: block; animation: menuSlide 0.2s ease; }
+        @keyframes menuSlide { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+        .start-header { padding: 24px; background: linear-gradient(135deg, #0078d4, #005a9e); }
+        .start-user { display: flex; align-items: center; gap: 12px; }
+        .start-user-avatar { width: 48px; height: 48px; background: rgba(255,255,255,0.2); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; }
+        .start-apps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; padding: 16px 24px; }
+        .start-app {
+            display: flex; flex-direction: column; align-items: center; gap: 8px;
+            padding: 12px; border-radius: 12px; cursor: pointer; transition: all 0.2s;
+        }
+        .start-app:hover { background: rgba(255,255,255,0.1); transform: scale(1.02); }
+        .start-app i { font-size: 1.3rem; }
+        .start-app span { font-size: 0.7rem; }
+
+        /* Contenu des fenêtres */
+        .profile-header { display: flex; align-items: center; gap: 24px; margin-bottom: 24px; }
+        .profile-avatar { width: 100px; height: 100px; background: linear-gradient(135deg, #0078d4, #005a9e); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 3rem; }
+        .skill-item { margin-bottom: 20px; }
+        .skill-bar { height: 8px; background: rgba(255,255,255,0.1); border-radius: 4px; overflow: hidden; margin-top: 8px; }
+        .skill-fill { height: 100%; background: linear-gradient(90deg, #0078d4, #00d4ff); border-radius: 4px; width: 0; transition: width 1s ease; }
+        .project-card { background: rgba(255,255,255,0.05); border-radius: 16px; padding: 16px; margin-bottom: 16px; transition: all 0.2s; }
+        .project-card:hover { background: rgba(255,255,255,0.1); transform: translateX(5px); }
+        .timeline-item { position: relative; padding-left: 30px; margin-bottom: 20px; border-left: 2px solid #0078d4; }
+        .timeline-date { color: #0078d4; font-size: 0.8rem; }
+        .blog-post { border-bottom: 1px solid rgba(255,255,255,0.1); padding: 16px 0; }
+        .form-group { margin-bottom: 16px; }
+        .form-group input, .form-group textarea { width: 100%; padding: 12px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); border-radius: 12px; color: white; font-family: inherit; }
+        button { background: linear-gradient(135deg, #0078d4, #005a9e); border: none; padding: 12px 24px; border-radius: 12px; color: white; cursor: pointer; transition: all 0.2s; }
+        button:hover { transform: translateY(-2px); }
+        .pagination { display: flex; justify-content: center; gap: 8px; margin-top: 20px; }
+        .pagination a { padding: 8px 14px; background: rgba(255,255,255,0.1); border-radius: 8px; text-decoration: none; color: white; cursor: pointer; }
+        .pagination a:hover, .pagination a.active { background: #0078d4; }
+        .notification {
+            position: fixed; bottom: 56px; right: 20px; background: rgba(30,30,35,0.95);
+            backdrop-filter: blur(20px); border-radius: 12px; border: 1px solid rgba(255,255,255,0.1);
+            padding: 16px; min-width: 320px; z-index: 2000; display: none;
+        }
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: rgba(255,255,255,0.05); }
+        ::-webkit-scrollbar-thumb { background: #0078d4; border-radius: 4px; }
+        @media (max-width: 768px) { .window { width: 95% !important; left: 2.5% !important; min-width: auto; } .start-menu { width: 95%; left: 2.5%; } .desktop-icons { display: none; } }
+    </style>
+</head>
+<body>
+    <!-- ÉCRAN DE CONNEXION -->
+    <div class="login-screen" id="loginScreen">
+        <div class="login-container">
+            <div class="login-avatar"><i class="fas fa-user-astronaut"></i></div>
+            <div class="login-name">Anass Belghit</div>
+            <div class="login-subtitle">Expert en technologies & Stratège Digital</div>
+            <input type="password" class="login-password" id="loginPassword" placeholder="Mot de passe" onkeypress="if(event.key==='Enter') checkLogin()">
+            <div><button class="login-btn" onclick="checkLogin()"><i class="fas fa-sign-in-alt"></i> Connexion</button></div>
+            <div class="login-error" id="loginError">Mot de passe incorrect. Indice: windows11</div>
+        </div>
+    </div>
+
+    <!-- ÉCRAN DE CHARGEMENT -->
+    <div class="boot-screen" id="bootScreen">
+        <div class="boot-logo"><i class="fab fa-windows"></i></div>
+        <div class="boot-spinner"></div>
+        <div class="boot-text">Chargement de Windows 11...</div>
+    </div>
+
+    <!-- BUREAU WINDOWS -->
+    <div class="desktop" id="desktop">
+        <div class="desktop-icons">
+            <div class="desktop-icon" data-window="profile"><i class="fas fa-user-circle"></i><span>Mon Profil</span></div>
+            <div class="desktop-icon" data-window="skills"><i class="fas fa-code"></i><span>Compétences</span></div>
+            <div class="desktop-icon" data-window="projects"><i class="fas fa-folder-open"></i><span>Projets</span></div>
+            <div class="desktop-icon" data-window="experience"><i class="fas fa-briefcase"></i><span>Expérience</span></div>
+            <div class="desktop-icon" data-window="blog"><i class="fas fa-newspaper"></i><span>Blog</span></div>
+            <div class="desktop-icon" data-window="contact"><i class="fas fa-envelope"></i><span>Contact</span></div>
+            <div class="desktop-icon" data-window="cv"><i class="fas fa-file-pdf"></i><span>CV</span></div>
+        </div>
+
+        <div class="windows-container" id="windowsContainer">
+            <!-- MON PROFIL -->
+            <div class="window" id="window-profile" style="top: 50px; left: 50px; width: 550px; height: 600px;">
+                <div class="window-header"><div class="window-title"><i class="fas fa-user-circle"></i> Mon Profil</div><div class="window-controls"><i class="fas fa-window-minimize" onclick="minimizeWindow(this)"></i><i class="fas fa-window-maximize" onclick="maximizeWindow(this)"></i><i class="fas fa-times" onclick="closeWindow(this)"></i></div></div>
+                <div class="window-content">
+                    <div class="profile-header"><div class="profile-avatar"><i class="fas fa-user-astronaut"></i></div><div><h2>Anass Belghit</h2><p style="color:#0078d4;">Expert en technologies & Stratège Digital</p><p><i class="fas fa-map-marker-alt"></i> Salé Al Jadida, Maroc</p><p><i class="fas fa-phone"></i> +212 636 181 672</p><p><i class="fas fa-envelope"></i> an.belghit@gmail.com</p></div></div>
+                    <hr><h3>📋 Profil</h3><p>Expert en technologies avec +8 ans d'expérience en développement web et marketing digital.</p>
+                    <h3>🎓 Formation</h3><ul><li>Baccalauréat - Lycée Ali Ben Bari (2008)</li><li>Informatique & Gestion - EST Tétouan (2009-2011)</li><li>Google IT Automation - Python (2023)</li><li>Python Mega Course - Udemy (2024)</li></ul>
+                    <h3>🎯 Objectifs</h3><p>Contribuer à des projets innovants en développement web et marketing digital.</p>
+                </div>
+            </div>
+
+            <!-- COMPÉTENCES -->
+            <div class="window" id="window-skills" style="top: 90px; left: 90px; width: 500px; height: 550px;">
+                <div class="window-header"><div class="window-title"><i class="fas fa-code"></i> Compétences</div><div class="window-controls"><i class="fas fa-window-minimize" onclick="minimizeWindow(this)"></i><i class="fas fa-window-maximize" onclick="maximizeWindow(this)"></i><i class="fas fa-times" onclick="closeWindow(this)"></i></div></div>
+                <div class="window-content">
+                    <div class="skill-item"><div><i class="fab fa-html5"></i> HTML5</div><div class="skill-bar"><div class="skill-fill" data-width="90"></div></div></div>
+                    <div class="skill-item"><div><i class="fab fa-css3-alt"></i> CSS3</div><div class="skill-bar"><div class="skill-fill" data-width="88"></div></div></div>
+                    <div class="skill-item"><div><i class="fab fa-wordpress"></i> WordPress</div><div class="skill-bar"><div class="skill-fill" data-width="85"></div></div></div>
+                    <div class="skill-item"><div><i class="fas fa-chart-line"></i> SEO / Marketing</div><div class="skill-bar"><div class="skill-fill" data-width="90"></div></div></div>
+                    <div class="skill-item"><div><i class="fas fa-tasks"></i> Gestion de projet</div><div class="skill-bar"><div class="skill-fill" data-width="88"></div></div></div>
+                </div>
+            </div>
+
+            <!-- PROJETS -->
+            <div class="window" id="window-projects" style="top: 130px; left: 130px; width: 580px; height: 580px;">
+                <div class="window-header"><div class="window-title"><i class="fas fa-folder-open"></i> Projets</div><div class="window-controls"><i class="fas fa-window-minimize" onclick="minimizeWindow(this)"></i><i class="fas fa-window-maximize" onclick="maximizeWindow(this)"></i><i class="fas fa-times" onclick="closeWindow(this)"></i></div></div>
+                <div class="window-content">
+                    <div class="project-card"><h3>Dashboard SEO Performance</h3><p>Tableau de bord interactif pour le suivi SEO.</p><div style="display:flex;gap:8px;margin-top:10px;"><span style="background:rgba(0,120,212,0.3);padding:4px 12px;border-radius:20px;">SEO</span><span style="background:rgba(0,120,212,0.3);padding:4px 12px;border-radius:20px;">Python</span></div></div>
+                    <div class="project-card"><h3>Email Marketing Automation</h3><p>Stratégie d'email marketing augmentant l'engagement de 45%.</p><div style="display:flex;gap:8px;margin-top:10px;"><span style="background:rgba(0,120,212,0.3);padding:4px 12px;border-radius:20px;">Email</span><span style="background:rgba(0,120,212,0.3);padding:4px 12px;border-radius:20px;">Automation</span></div></div>
+                    <div class="project-card"><h3>Stratégie Digitale Startup</h3><p>Visibilité en ligne augmentée de 200%.</p><div style="display:flex;gap:8px;margin-top:10px;"><span style="background:rgba(0,120,212,0.3);padding:4px 12px;border-radius:20px;">Digital Strategy</span><span style="background:rgba(0,120,212,0.3);padding:4px 12px;border-radius:20px;">SEO</span></div></div>
+                </div>
+            </div>
+
+            <!-- EXPÉRIENCE -->
+            <div class="window" id="window-experience" style="top: 70px; left: 170px; width: 550px; height: 580px;">
+                <div class="window-header"><div class="window-title"><i class="fas fa-briefcase"></i> Expérience</div><div class="window-controls"><i class="fas fa-window-minimize" onclick="minimizeWindow(this)"></i><i class="fas fa-window-maximize" onclick="maximizeWindow(this)"></i><i class="fas fa-times" onclick="closeWindow(this)"></i></div></div>
+                <div class="window-content">
+                    <div class="timeline-item"><div class="timeline-date">2020 — 2025</div><h3>Spécialiste SEO | Microsoft</h3><p>Optimisation des campagnes, expertise SEO +200% visibilité</p></div>
+                    <div class="timeline-item"><div class="timeline-date">2015 — 2019</div><h3>Agent commercial | Banque Populaire</h3><p>Supervision des objectifs de vente, optimisation clientèle</p></div>
+                    <div class="timeline-item"><div class="timeline-date">2013 — 2015</div><h3>Coordinateur Télécom | 3Gcom</h3><p>Gestion de documentation, suivi de projets</p></div>
+                </div>
+            </div>
+
+            <!-- BLOG -->
+            <div class="window" id="window-blog" style="top: 110px; left: 210px; width: 560px; height: 560px;">
+                <div class="window-header"><div class="window-title"><i class="fas fa-newspaper"></i> Blog</div><div class="window-controls"><i class="fas fa-window-minimize" onclick="minimizeWindow(this)"></i><i class="fas fa-window-maximize" onclick="maximizeWindow(this)"></i><i class="fas fa-times" onclick="closeWindow(this)"></i></div></div>
+                <div class="window-content">
+                    <div class="blog-post"><span style="background:#0078d4;padding:4px 12px;border-radius:20px;">HTML5</span><h3>Les meilleures pratiques HTML5</h3><p>Découvrez les nouvelles fonctionnalités HTML5...</p></div>
+                    <div class="blog-post"><span style="background:#0078d4;padding:4px 12px;border-radius:20px;">CSS</span><h3>CSS Grid vs Flexbox</h3><p>Guide complet pour maîtriser les deux systèmes...</p></div>
+                    <div class="blog-post"><span style="background:#0078d4;padding:4px 12px;border-radius:20px;">WordPress</span><h3>Optimiser son site WordPress pour le SEO</h3><p>Les techniques essentielles pour le référencement...</p></div>
+                    <div class="pagination"><a class="active">1</a><a>2</a><a>3</a></div>
+                </div>
+            </div>
+
+            <!-- CONTACT -->
+            <div class="window" id="window-contact" style="top: 150px; left: 150px; width: 520px; height: 540px;">
+                <div class="window-header"><div class="window-title"><i class="fas fa-envelope"></i> Contact</div><div class="window-controls"><i class="fas fa-window-minimize" onclick="minimizeWindow(this)"></i><i class="fas fa-window-maximize" onclick="maximizeWindow(this)"></i><i class="fas fa-times" onclick="closeWindow(this)"></i></div></div>
+                <div class="window-content">
+                    <form id="contactForm"><div class="form-group"><input type="text" id="contactName" placeholder="Nom complet"></div><div class="form-group"><input type="email" id="contactEmail" placeholder="Email"></div><div class="form-group"><textarea rows="5" placeholder="Votre message"></textarea></div><button type="submit">Envoyer</button></form>
+                    <hr><p><i class="fas fa-phone"></i> +212 636 181 672</p><p><i class="fas fa-envelope"></i> an.belghit@gmail.com</p>
+                </div>
+            </div>
+
+            <!-- CV -->
+            <div class="window" id="window-cv" style="top: 70px; left: 70px; width: 500px; height: 400px;">
+                <div class="window-header"><div class="window-title"><i class="fas fa-file-pdf"></i> CV</div><div class="window-controls"><i class="fas fa-window-minimize" onclick="minimizeWindow(this)"></i><i class="fas fa-window-maximize" onclick="maximizeWindow(this)"></i><i class="fas fa-times" onclick="closeWindow(this)"></i></div></div>
+                <div class="window-content" style="text-align:center;"><i class="fas fa-file-pdf" style="font-size:4rem;color:#0078d4;"></i><h2>Curriculum Vitae</h2><button id="downloadCVBtn" style="margin-top:20px;"><i class="fas fa-download"></i> Télécharger le CV</button></div>
+            </div>
+        </div>
+
+        <!-- TASKBAR -->
+        <div class="taskbar">
+            <div class="taskbar-left"><div class="start-button" id="startButton"><i class="fab fa-windows"></i></div></div>
+            <div class="taskbar-apps" id="taskbarApps"></div>
+            <div class="taskbar-right"><div class="taskbar-time" id="taskbarTime"></div></div>
+        </div>
+
+        <!-- START MENU -->
+        <div class="start-menu" id="startMenu">
+            <div class="start-header"><div class="start-user"><div class="start-user-avatar"><i class="fas fa-user"></i></div><div><h3>Anass Belghit</h3><p>Expert en technologies</p></div></div></div>
+            <div class="start-apps">
+                <div class="start-app" data-window="profile"><i class="fas fa-user-circle"></i><span>Mon Profil</span></div>
+                <div class="start-app" data-window="skills"><i class="fas fa-code"></i><span>Compétences</span></div>
+                <div class="start-app" data-window="projects"><i class="fas fa-folder-open"></i><span>Projets</span></div>
+                <div class="start-app" data-window="experience"><i class="fas fa-briefcase"></i><span>Expérience</span></div>
+                <div class="start-app" data-window="blog"><i class="fas fa-newspaper"></i><span>Blog</span></div>
+                <div class="start-app" data-window="contact"><i class="fas fa-envelope"></i><span>Contact</span></div>
+                <div class="start-app" data-window="cv"><i class="fas fa-file-pdf"></i><span>CV</span></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ========== GESTION DE LA CONNEXION ==========
+        function checkLogin() {
+            const password = document.getElementById('loginPassword').value;
+            if (password === 'windows11' || password === '') {
+                document.getElementById('loginScreen').classList.add('fade-out');
+                setTimeout(() => {
+                    document.getElementById('loginScreen').style.display = 'none';
+                    document.getElementById('bootScreen').classList.add('active');
+                    setTimeout(() => {
+                        document.getElementById('bootScreen').classList.remove('active');
+                        document.getElementById('desktop').classList.add('visible');
+                        showNotification('Windows 11', 'Bienvenue Anass Belghit !');
+                        setTimeout(() => { openWindow('profile'); openWindow('skills'); }, 500);
+                    }, 2500);
+                }, 500);
+            } else {
+                document.getElementById('loginError').style.display = 'block';
+            }
+        }
+
+        // Permettre Entrée
+        document.getElementById('loginPassword').addEventListener('keypress', (e) => { if(e.key === 'Enter') checkLogin(); });
+
+        // ========== GÉNÉRATION CV ==========
+        function generateCV() {
+            return `<!DOCTYPE html><html><head><meta charset="UTF-8"><title>CV - Anass Belghit</title><style>body{font-family:Segoe UI,sans-serif;max-width:800px;margin:40px auto;padding:20px;}h1{color:#0078d4;}</style></head><body><h1>Anass Belghit</h1><p>Expert en technologies & Stratège Digital</p><h2>Expérience</h2><p><strong>2020-2025:</strong> Spécialiste SEO | Microsoft</p><p><strong>2015-2019:</strong> Agent commercial | Banque Populaire</p><p><strong>2013-2015:</strong> Coordinateur Télécom | 3Gcom</p><h2>Formation</h2><p>EST Tétouan - Informatique & Gestion</p><h2>Compétences</h2><p>HTML5, CSS3, WordPress, Python, SEO</p></body></html>`;
+        }
+        document.getElementById('downloadCVBtn')?.addEventListener('click', () => { const blob = new Blob([generateCV()], {type:'text/html'}); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'CV_Anass_Belghit.html'; a.click(); showNotification('Téléchargement', 'CV téléchargé !'); });
+
+        // ========== GESTION DES FENÊTRES ==========
+        let activeWindows = [], zIndexCounter = 100;
+        function showNotification(title, msg) { const n = document.createElement('div'); n.className = 'notification'; n.innerHTML = `<div><strong>${title}</strong><p>${msg}</p></div>`; n.style.display = 'block'; document.body.appendChild(n); setTimeout(() => n.remove(), 3000); }
+        function openWindow(id) { const win = document.getElementById(`window-${id}`); if(win){ win.style.display = 'flex'; win.style.zIndex = ++zIndexCounter; if(!activeWindows.includes(id)){ activeWindows.push(id); updateTaskbar(); } showNotification('Application', `${id} ouvert`); } }
+        function closeWindow(el) { const win = el.closest('.window'); const id = win.id.replace('window-',''); win.style.display='none'; activeWindows = activeWindows.filter(i=>i!==id); updateTaskbar(); }
+        function minimizeWindow(el) { el.closest('.window').style.display='none'; }
+        function maximizeWindow(el) { const win = el.closest('.window'); if(win.classList.contains('maximized')){ win.classList.remove('maximized'); if(win.dataset.prevTop){ win.style.top=win.dataset.prevTop; win.style.left=win.dataset.prevLeft; win.style.width=win.dataset.prevWidth; win.style.height=win.dataset.prevHeight; } } else { win.dataset.prevTop=win.style.top; win.dataset.prevLeft=win.style.left; win.dataset.prevWidth=win.style.width; win.dataset.prevHeight=win.style.height; win.classList.add('maximized'); } }
+        function updateTaskbar() { const c = document.getElementById('taskbarApps'); c.innerHTML = ''; const icons = { profile:'<i class="fas fa-user-circle"></i>', skills:'<i class="fas fa-code"></i>', projects:'<i class="fas fa-folder-open"></i>', experience:'<i class="fas fa-briefcase"></i>', blog:'<i class="fas fa-newspaper"></i>', contact:'<i class="fas fa-envelope"></i>', cv:'<i class="fas fa-file-pdf"></i>' }; activeWindows.forEach(id => { const div = document.createElement('div'); div.className='taskbar-app'; div.innerHTML=icons[id]; div.onclick = () => { const win = document.getElementById(`window-${id}`); if(win.style.display==='flex') win.style.display='none'; else { win.style.display='flex'; win.style.zIndex=++zIndexCounter; } }; c.appendChild(div); }); }
+
+        // Événements des icônes
+        document.querySelectorAll('.desktop-icon, .start-app').forEach(el => { el.addEventListener('click', () => { const id = el.getAttribute('data-window'); if(id) openWindow(id); }); });
+
+        // Menu Démarrer
+        const startBtn = document.getElementById('startButton'), startMenu = document.getElementById('startMenu');
+        startBtn?.addEventListener('click', (e) => { e.stopPropagation(); startMenu.classList.toggle('active'); });
+        document.addEventListener('click', (e) => { if(!startMenu?.contains(e.target) && !startBtn?.contains(e.target)) startMenu?.classList.remove('active'); });
+
+        // Horloge
+        function updateTime() { document.getElementById('taskbarTime').innerHTML = new Date().toLocaleTimeString('fr-FR', {hour:'2-digit',minute:'2-digit'}); }
+        updateTime(); setInterval(updateTime, 1000);
+
+        // Fenêtres déplaçables
+        function makeDraggable(el) { let isDragging=false, xOffset=0, yOffset=0; const header = el.querySelector('.window-header'); header.addEventListener('mousedown', dragStart); function dragStart(e){ if(el.classList.contains('maximized')) return; isDragging=true; xOffset=e.clientX-el.offsetLeft; yOffset=e.clientY-el.offsetTop; el.style.zIndex=++zIndexCounter; document.addEventListener('mousemove', drag); document.addEventListener('mouseup', dragEnd); } function drag(e){ if(isDragging){ el.style.left=(e.clientX-xOffset)+'px'; el.style.top=(e.clientY-yOffset)+'px'; } } function dragEnd(){ isDragging=false; document.removeEventListener('mousemove', drag); document.removeEventListener('mouseup', dragEnd); } }
+        document.querySelectorAll('.window').forEach(makeDraggable);
+
+        // Barres de progression
+        const fills = document.querySelectorAll('.skill-fill'); let animated=false;
+        function animateSkills(){ fills.forEach(f=>{ f.style.width = f.getAttribute('data-width')+'%'; }); }
+        const observer = new IntersectionObserver((e)=>{ e.forEach(entry=>{ if(entry.isIntersecting && !animated){ animateSkills(); animated=true; } }); });
+        const skillsWin = document.getElementById('window-skills'); if(skillsWin) observer.observe(skillsWin);
+
+        // Formulaire contact
+        document.getElementById('contactForm')?.addEventListener('submit', (e) => { e.preventDefault(); showNotification('Message', 'Votre message a été envoyé !'); e.target.reset(); });
+    </script>
+</body>
+</html>
